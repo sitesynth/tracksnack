@@ -1518,6 +1518,34 @@ export default function Home() {
     };
   }, [tracks]);
 
+  /* IMBA VPN app bridge: the app opens this site in a WebView and shows what's
+     playing in a small widget. It listens on the "imbaRadio" message handler
+     (WKWebView); elsewhere there is no handler and nothing happens. */
+  useEffect(() => {
+    const handler = (window as unknown as {
+      webkit?: { messageHandlers?: { imbaRadio?: { postMessage: (m: unknown) => void } } };
+    }).webkit?.messageHandlers?.imbaRadio;
+    const track = tracks[trackIdx];
+    if (!handler || !track) return;
+    handler.postMessage({
+      title: track.title,
+      artist: sourceRef.current.key === "radio" ? AUTHOR : sourceRef.current.name,
+      cover: track.imageUrl ?? "",
+      playing,
+    });
+  }, [trackIdx, tracks, playing]);
+
+  /* ...and controls the player from that widget: window.imbaRadio.play() etc. */
+  useEffect(() => {
+    const n = tracks.length;
+    (window as unknown as { imbaRadio?: unknown }).imbaRadio = {
+      play: () => { active()?.play().catch(() => {}); setPlaying(true); },
+      pause: () => { active()?.pause(); setPlaying(false); },
+      next: () => { if (n > 1) selectTrack(i => (i + 1) % n); },
+      prev: () => { if (n > 1) selectTrack(i => (i - 1 + n) % n); },
+    };
+  }, [tracks]);
+
   const [progress, setProgress] = useState(0);
   const [elapsed, setElapsed] = useState("");
 
