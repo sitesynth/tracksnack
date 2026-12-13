@@ -1,0 +1,22 @@
+app = "tracksnack"
+primary_region = "fra"
+# Exactly two 256 MB machines: one in fra, one in iad
+# (`fly scale count 1 --region fra` and `--region iad`; a comma list means per region).
+swap_size_mb = 256
+
+[env]
+  NODE_OPTIONS = "--max-old-space-size=160"
+
+[http_service]
+  internal_port = 3000
+  force_https = true
+  # One machine in the primary region always runs; the US one sleeps when idle
+  # so most of the $5 is left for traffic.
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 1
+
+[[vm]]
+  cpu_kind = "shared"
+  cpus = 1
+  memory = "256mb"

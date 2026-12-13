@@ -1355,6 +1355,11 @@ export default function Home() {
       activeIsARef.current = !activeIsARef.current;
       crossfadingRef.current = false;
       onComplete();
+      // A dead link (403/404) usually fails within the fade, while the error
+      // handler still ignores the incoming element — replay the error once it
+      // is the active one (after React has applied onComplete's state), so the
+      // player skips it instead of hanging at 0:00.
+      if (toEl.error) setTimeout(() => toEl.dispatchEvent(new Event("error")), 250);
     }
     function step(now: number) {
       const t = Math.max(0, Math.min(1, (now - start) / CROSSFADE_MS));
