@@ -125,6 +125,8 @@ function mapTracks(raw: RawTrack[]): Track[] {
 }
 
 const AUTHOR = "Chef Miguel";
+// Intros and jingles play straight from R2; sync_dj_r2.py on the VM uploads them.
+const DJ_AUDIO = "https://pub-ce6e6c9adfd7492fa0d207b6e3b07dc1.r2.dev";
 
 const TICKER = [
   "NOW COOKING: opera about shawarma 🌯",
@@ -1310,10 +1312,10 @@ export default function Home() {
     const { intros, jingles } = djManifestRef.current;
     if (jingles.length && Math.random() < 0.15) {
       const j = jingles[Math.floor(Math.random() * jingles.length)];
-      segs.push(`/api/dj-audio/jingles/${encodeURIComponent(j)}`);
+      segs.push(`${DJ_AUDIO}/jingles/${encodeURIComponent(j)}`);
     }
     if (intros.has(track.id)) {
-      segs.push(`/api/dj-audio/dj-cache/${track.id}.mp3`);
+      segs.push(`${DJ_AUDIO}/dj-cache/${track.id}.mp3`);
     }
     return segs;
   }
