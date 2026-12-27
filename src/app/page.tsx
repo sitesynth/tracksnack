@@ -1334,6 +1334,16 @@ export default function Home() {
     const fromEl: HTMLAudioElement = from;
     const toEl: HTMLAudioElement = to;
     cancelSeek();
+    // Screen locked or another app in front: an iPhone does not let a second
+    // element start there, and the fade would only end in silence. The element
+    // that already plays takes the next file, at once, inside the same event.
+    if (document.hidden) {
+      fromEl.src = nextSrc;
+      fromEl.volume = 1;
+      fromEl.play().catch(() => {});
+      onComplete();
+      return;
+    }
     crossfadingRef.current = true;
     const startVol = fromEl.volume || 1;
     toEl.src = nextSrc;
@@ -1381,7 +1391,9 @@ export default function Home() {
     liveSyncRef.current = false;
     const targetIdx = typeof i === "function" ? i(trackIdxRef.current) : i;
     const targetTrack = tracks[targetIdx];
-    if (playing && targetTrack && !crossfadingRef.current) {
+    // `playing` is stale in the lock screen handlers: the element knows better.
+    const a = active();
+    if ((playing || (a && !a.paused)) && targetTrack && !crossfadingRef.current) {
       djQueueRef.current = null;
       crossfadeTo(targetTrack.audioUrl, () => {
         skipNextLoadRef.current = true;
@@ -1662,6 +1674,7 @@ export default function Home() {
       const a = e.currentTarget as HTMLAudioElement;
       if (a !== active()) return;
       if (crossfadingRef.current) return;
+      if (document.hidden) return; // no fade there: `ended` switches the track
       if (!isFinite(a.duration) || a.duration <= 0) return;
       // A DJ announcer insert must never be faded out under its own last words:
       // the early look-ahead crossfade would swallow them. Let it finish; the
